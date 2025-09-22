@@ -1,0 +1,36 @@
+{
+  "apps" : [ {
+    "id" : "app_1758568108675",
+    "name" : "z",
+    "shortcut" : "z",
+    "icon" : "z",
+    "startCommand" : "z",
+    "stopCommand" : "z",
+    "statusCommand" : "z",
+    "checkInterval" : 5,
+    "status" : "STOPPED"
+  }, {
+    "id" : "app_1758568127438",
+    "name" : "z",
+    "shortcut" : "z",
+    "icon" : "z",
+    "startCommand" : "z",
+    "stopCommand" : "z",
+    "statusCommand" : "z",
+    "checkInterval" : 5,
+    "status" : "STOPPED"
+  }, {
+    "id" : "app_1758568149339",
+    "name" : "b",
+    "shortcut" : "b",
+    "icon" : "b",
+    "startCommand" : "b",
+    "stopCommand" : "b",
+    "statusCommand" : "b",
+    "checkInterval" : 5,
+    "status" : "STOPPED"
+  } ],
+  "dockPosition" : "top",
+  "dockX" : 50.0,
+  "dockY" : 50.0
+}

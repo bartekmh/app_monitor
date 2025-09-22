@@ -52,10 +52,14 @@ public class App extends Application {
         closeButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-min-width: 28; -fx-min-height: 24; -fx-max-width: 28; -fx-max-height: 24; -fx-alignment: center; -fx-background-radius: 0;");
         closeButton.setOnAction(e -> stage.close());
 
-        // Create + button for adding new apps
-        Button addButton = new Button("+");
-        addButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40; -fx-background-radius: 4;");
-        addButton.setOnAction(e -> showConfigDialog(stage, null));
+        // Create + buttons for adding new apps (one for horizontal, one for vertical layout)
+        Button addButtonHorizontal = new Button("+");
+        addButtonHorizontal.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40; -fx-background-radius: 4;");
+        addButtonHorizontal.setOnAction(e -> showConfigDialog(stage, null));
+        
+        Button addButtonVertical = new Button("+");
+        addButtonVertical.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40; -fx-background-radius: 4;");
+        addButtonVertical.setOnAction(e -> showConfigDialog(stage, null));
 
         // Containers for app tiles (horizontal and vertical)
         appTilesContainer = new HBox(5);
@@ -72,11 +76,11 @@ public class App extends Application {
         // Main content containers (horizontal and vertical)
         content = new HBox(5);
         content.setAlignment(Pos.CENTER_LEFT);
-        content.getChildren().addAll(appTilesContainer, addButton);
+        content.getChildren().addAll(appTilesContainer, addButtonHorizontal);
         
         contentVertical = new VBox(5);
         contentVertical.setAlignment(Pos.CENTER);
-        contentVertical.getChildren().addAll(appTilesContainerVertical, addButton);
+        contentVertical.getChildren().addAll(appTilesContainerVertical, addButtonVertical);
         
         contentPane = new BorderPane();
         contentPane.setCenter(content);

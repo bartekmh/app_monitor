@@ -23,6 +23,9 @@ public class ConfigDialog extends Stage {
     private TextField statusCommandField;
     private Spinner<Integer> intervalSpinner;
     
+    // UI components
+    private Button saveButton;
+    
     public ConfigDialog(Stage parent, AppConfig appConfig) {
         this.appConfig = appConfig != null ? appConfig : new AppConfig();
         
@@ -54,9 +57,9 @@ public class ConfigDialog extends Stage {
         form.setPadding(new Insets(10));
         form.setStyle("-fx-background-color: #2b2b2b;");
         
-        // Name
-        Label nameLabel = new Label("Name:");
-        nameLabel.setStyle("-fx-text-fill: white; -fx-font-size: 12;");
+        // Name (Required field)
+        Label nameLabel = new Label("Name *:");
+        nameLabel.setStyle("-fx-text-fill: white; -fx-font-size: 12; -fx-font-weight: bold;");
         form.add(nameLabel, 0, 0);
         nameField = new TextField(appConfig.getName());
         nameField.setPrefWidth(300);
@@ -113,8 +116,8 @@ public class ConfigDialog extends Stage {
         buttonBox.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
         buttonBox.setStyle("-fx-background-color: #2b2b2b;");
         
-        Button saveButton = new Button("Save");
-        saveButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 8 16; -fx-font-size: 12;");
+        saveButton = new Button("Save");
+        updateSaveButtonStyle();
         saveButton.setOnAction(e -> saveAndClose());
         
         Button cancelButton = new Button("Cancel");
@@ -123,21 +126,38 @@ public class ConfigDialog extends Stage {
         
         buttonBox.getChildren().addAll(cancelButton, saveButton);
         
+        // Add listener to name field to update button style
+        nameField.textProperty().addListener((observable, oldValue, newValue) -> updateSaveButtonStyle());
+        
         root.getChildren().addAll(titleLabel, form, buttonBox);
         
         Scene scene = new Scene(root, 450, 500);
         setScene(scene);
     }
     
+    private void updateSaveButtonStyle() {
+        String name = nameField.getText();
+        boolean isNameValid = name != null && !name.trim().isEmpty();
+        
+        if (isNameValid) {
+            // Green when valid
+            saveButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 8 16; -fx-font-size: 12;");
+            saveButton.setDisable(false);
+        } else {
+            // Gray when invalid
+            saveButton.setStyle("-fx-background-color: #808080; -fx-text-fill: #cccccc; -fx-padding: 8 16; -fx-font-size: 12;");
+            saveButton.setDisable(true);
+        }
+    }
+    
     private void saveAndClose() {
-        // Validate required fields
+        // Validate required field (name)
         String name = nameField.getText();
         if (name == null || name.trim().isEmpty()) {
-            showAlert("Name is required!");
-            return;
+            return; // Button should be disabled, but just in case
         }
         
-        // Update app config
+        // Update app config - only name is required, others are optional
         appConfig.setName(name.trim());
         appConfig.setIcon(iconField.getText() != null ? iconField.getText().trim() : "");
         appConfig.setStartCommand(startCommandField.getText() != null ? startCommandField.getText().trim() : "");

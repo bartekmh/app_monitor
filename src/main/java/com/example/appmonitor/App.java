@@ -15,6 +15,7 @@ import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
@@ -30,6 +31,11 @@ public class App extends Application {
     private ConfigService configService;
     private DockConfig dockConfig;
     private HBox appTilesContainer;
+    private VBox appTilesContainerVertical;
+    private HBox content;
+    private VBox contentVertical;
+    private BorderPane contentPane;
+    private boolean isVerticalOrientation = false;
 
     @Override
     public void start(Stage stage) {
@@ -51,20 +57,28 @@ public class App extends Application {
         addButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40; -fx-background-radius: 4;");
         addButton.setOnAction(e -> showConfigDialog(stage, null));
 
-        // Container for app tiles
+        // Containers for app tiles (horizontal and vertical)
         appTilesContainer = new HBox(5);
         appTilesContainer.setAlignment(Pos.CENTER_LEFT);
         appTilesContainer.setPadding(new Insets(5));
         
+        appTilesContainerVertical = new VBox(5);
+        appTilesContainerVertical.setAlignment(Pos.CENTER);
+        appTilesContainerVertical.setPadding(new Insets(5));
+        
         // Load existing app tiles
         loadAppTiles();
 
-        // Main content with app tiles and add button
-        HBox content = new HBox(5);
+        // Main content containers (horizontal and vertical)
+        content = new HBox(5);
         content.setAlignment(Pos.CENTER_LEFT);
         content.getChildren().addAll(appTilesContainer, addButton);
         
-        BorderPane contentPane = new BorderPane();
+        contentVertical = new VBox(5);
+        contentVertical.setAlignment(Pos.CENTER);
+        contentVertical.getChildren().addAll(appTilesContainerVertical, addButton);
+        
+        contentPane = new BorderPane();
         contentPane.setCenter(content);
         contentPane.setPadding(new Insets(6));
 
@@ -102,14 +116,18 @@ public class App extends Application {
 
     private void loadAppTiles() {
         appTilesContainer.getChildren().clear();
+        appTilesContainerVertical.getChildren().clear();
         
         for (AppConfig appConfig : dockConfig.getApps()) {
-            AppTile appTile = new AppTile(appConfig);
+            // Create tile for horizontal layout
+            AppTile appTileHorizontal = new AppTile(appConfig);
+            appTileHorizontal.getIconButton().setOnAction(e -> showConfigDialog((Stage) appTileHorizontal.getScene().getWindow(), appConfig));
+            appTilesContainer.getChildren().add(appTileHorizontal);
             
-            // Add click handler for configuration
-            appTile.getIconButton().setOnAction(e -> showConfigDialog((Stage) appTile.getScene().getWindow(), appConfig));
-            
-            appTilesContainer.getChildren().add(appTile);
+            // Create tile for vertical layout
+            AppTile appTileVertical = new AppTile(appConfig);
+            appTileVertical.getIconButton().setOnAction(e -> showConfigDialog((Stage) appTileVertical.getScene().getWindow(), appConfig));
+            appTilesContainerVertical.getChildren().add(appTileVertical);
         }
     }
 
@@ -165,17 +183,47 @@ public class App extends Application {
 
         double min = Math.min(Math.min(leftDist, rightDist), Math.min(topDist, bottomDist));
         if (min == leftDist) {
+            // Docking to left - switch to vertical
+            switchToVerticalOrientation(stage);
             stage.setX(bounds.getMinX());
-            stage.setY(Math.max(bounds.getMinY(), Math.min(y, bounds.getMaxY() - h)));
+            stage.setY(Math.max(bounds.getMinY(), Math.min(y, bounds.getMaxY() - stage.getHeight())));
         } else if (min == rightDist) {
-            stage.setX(bounds.getMaxX() - w);
-            stage.setY(Math.max(bounds.getMinY(), Math.min(y, bounds.getMaxY() - h)));
+            // Docking to right - switch to vertical
+            switchToVerticalOrientation(stage);
+            stage.setX(bounds.getMaxX() - stage.getWidth());
+            stage.setY(Math.max(bounds.getMinY(), Math.min(y, bounds.getMaxY() - stage.getHeight())));
         } else if (min == topDist) {
+            // Docking to top - switch to horizontal
+            switchToHorizontalOrientation(stage);
             stage.setY(bounds.getMinY());
-            stage.setX(Math.max(bounds.getMinX(), Math.min(x, bounds.getMaxX() - w)));
+            stage.setX(Math.max(bounds.getMinX(), Math.min(x, bounds.getMaxX() - stage.getWidth())));
         } else {
-            stage.setY(bounds.getMaxY() - h);
-            stage.setX(Math.max(bounds.getMinX(), Math.min(x, bounds.getMaxX() - w)));
+            // Docking to bottom - switch to horizontal
+            switchToHorizontalOrientation(stage);
+            stage.setY(bounds.getMaxY() - stage.getHeight());
+            stage.setX(Math.max(bounds.getMinX(), Math.min(x, bounds.getMaxX() - stage.getWidth())));
+        }
+    }
+    
+    private void switchToVerticalOrientation(Stage stage) {
+        if (!isVerticalOrientation) {
+            isVerticalOrientation = true;
+            contentPane.setCenter(contentVertical);
+            
+            // Adjust window size for vertical layout
+            stage.setWidth(60);
+            stage.setHeight(Math.min(500, dockConfig.getApps().size() * 50 + 100));
+        }
+    }
+    
+    private void switchToHorizontalOrientation(Stage stage) {
+        if (isVerticalOrientation) {
+            isVerticalOrientation = false;
+            contentPane.setCenter(content);
+            
+            // Adjust window size for horizontal layout
+            stage.setWidth(Math.min(500, dockConfig.getApps().size() * 50 + 100));
+            stage.setHeight(60);
         }
     }
 

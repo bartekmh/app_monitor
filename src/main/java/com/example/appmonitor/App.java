@@ -3,9 +3,11 @@ package com.example.appmonitor;
 import com.example.appmonitor.model.AppConfig;
 import com.example.appmonitor.model.DockConfig;
 import com.example.appmonitor.service.ConfigService;
+import com.example.appmonitor.service.CommandService;
 import com.example.appmonitor.ui.AppTile;
 import com.example.appmonitor.ui.ConfigDialog;
 import com.example.appmonitor.ui.SettingsDialog;
+import com.example.appmonitor.ui.DebugWindow;
 import javafx.application.Application;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Insets;
@@ -30,7 +32,9 @@ public class App extends Application {
     private double dragOffsetX;
     private double dragOffsetY;
     private ConfigService configService;
+    private CommandService commandService;
     private DockConfig dockConfig;
+    private DebugWindow debugWindow;
     private HBox appTilesContainer;
     private VBox appTilesContainerVertical;
     private HBox content;
@@ -46,11 +50,24 @@ public class App extends Application {
     // UI buttons
     private Button closeButton;
     private Button gearButton;
+    private Button addButtonHorizontal;
+    private Button addButtonVertical;
+    
+    // Auto-hide functionality
+    private boolean isMouseOverDock = false;
 
     @Override
     public void start(Stage stage) {
         configService = new ConfigService();
+        commandService = new CommandService();
         dockConfig = configService.loadConfig();
+        
+        // Initialize debug window
+        debugWindow = new DebugWindow();
+        commandService.setDebugWindow(debugWindow);
+        
+        // Show debug window if configured
+        updateDebugWindowVisibility();
         
         // Create close button (always-visible X)
         closeButton = new Button();
@@ -61,15 +78,18 @@ public class App extends Application {
         closeButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         closeButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-min-width: 28; -fx-min-height: 24; -fx-max-width: 28; -fx-max-height: 24; -fx-alignment: center; -fx-background-radius: 0;");
         closeButton.setOnAction(e -> stage.close());
+        closeButton.setVisible(false); // Initially hidden
 
         // Create + buttons for adding new apps (one for horizontal, one for vertical layout)
-        Button addButtonHorizontal = new Button("+");
+        addButtonHorizontal = new Button("+");
         addButtonHorizontal.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40; -fx-background-radius: 4;");
         addButtonHorizontal.setOnAction(e -> showConfigDialog(stage, null));
-        
-        Button addButtonVertical = new Button("+");
+        addButtonHorizontal.setVisible(false); // Initially hidden
+
+        addButtonVertical = new Button("+");
         addButtonVertical.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40; -fx-background-radius: 4;");
         addButtonVertical.setOnAction(e -> showConfigDialog(stage, null));
+        addButtonVertical.setVisible(false); // Initially hidden
         
         // Create gear button for settings (overlay like close button)
         gearButton = new Button();
@@ -79,32 +99,33 @@ public class App extends Application {
         gearButton.setGraphic(gearLabel);
         gearButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         gearButton.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-min-width: 28; -fx-min-height: 24; -fx-max-width: 28; -fx-max-height: 24; -fx-alignment: center; -fx-background-radius: 0;");
-        gearButton.setOnAction(e -> showSettingsDialog(stage));
+        gearButton.setOnAction(e -> openSettings());
+        gearButton.setVisible(false); // Initially hidden
 
         // Containers for app tiles (horizontal and vertical)
-        appTilesContainer = new HBox(5);
+        appTilesContainer = new HBox(3);
         appTilesContainer.setAlignment(Pos.CENTER_LEFT);
-        appTilesContainer.setPadding(new Insets(5));
+        appTilesContainer.setPadding(new Insets(2));
         
-        appTilesContainerVertical = new VBox(5);
+        appTilesContainerVertical = new VBox(3);
         appTilesContainerVertical.setAlignment(Pos.CENTER);
-        appTilesContainerVertical.setPadding(new Insets(5));
+        appTilesContainerVertical.setPadding(new Insets(2));
         
         // Load existing app tiles
         loadAppTiles();
 
         // Main content containers (horizontal and vertical)
-        content = new HBox(5);
+        content = new HBox(2);
         content.setAlignment(Pos.CENTER_LEFT);
         content.getChildren().addAll(appTilesContainer, addButtonHorizontal);
         
-        contentVertical = new VBox(5);
+        contentVertical = new VBox(2);
         contentVertical.setAlignment(Pos.CENTER);
         contentVertical.getChildren().addAll(appTilesContainerVertical, addButtonVertical);
         
         contentPane = new BorderPane();
         contentPane.setCenter(content);
-        contentPane.setPadding(new Insets(6));
+        contentPane.setPadding(new Insets(3));
 
         // Root with overlayed close button and gear button
         StackPane root = new StackPane(contentPane, closeButton, gearButton);
@@ -146,12 +167,23 @@ public class App extends Application {
         stage.initStyle(StageStyle.UNDECORATED);
         stage.setAlwaysOnTop(true);
         stage.setScene(scene);
+        
+        // Add mouse enter/exit handlers for auto-hide functionality
+        scene.setOnMouseEntered(e -> setMouseOverDock(true));
+        scene.setOnMouseExited(e -> setMouseOverDock(false));
 
         enableDragAndSnap(stage);
 
+        // Start in bottom-left corner
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
-        stage.setX(bounds.getMinX() + 50);
-        stage.setY(bounds.getMinY() + 50);
+        stage.setX(bounds.getMinX());
+        stage.setY(bounds.getMaxY() - stage.getHeight());
+        
+        // Switch to vertical orientation for left docking
+        switchToVerticalOrientation(stage);
+
+        // Apply initial auto-hide state after everything is set up
+        setMouseOverDock(false);
 
         stage.show();
     }
@@ -164,12 +196,16 @@ public class App extends Application {
             // Create tile for horizontal layout
             AppTile appTileHorizontal = new AppTile(appConfig);
             appTileHorizontal.getIconButton().setOnAction(e -> showConfigDialog((Stage) appTileHorizontal.getScene().getWindow(), appConfig));
+            appTileHorizontal.setScaleX(0.5); // Start with small scale
+            appTileHorizontal.setScaleY(0.5); // Start with small scale
             addPerpendicularHoverHandlers(appTileHorizontal);
             appTilesContainer.getChildren().add(appTileHorizontal);
             
             // Create tile for vertical layout
             AppTile appTileVertical = new AppTile(appConfig);
             appTileVertical.getIconButton().setOnAction(e -> showConfigDialog((Stage) appTileVertical.getScene().getWindow(), appConfig));
+            appTileVertical.setScaleX(0.5); // Start with small scale
+            appTileVertical.setScaleY(0.5); // Start with small scale
             addPerpendicularHoverHandlers(appTileVertical);
             appTilesContainerVertical.getChildren().add(appTileVertical);
         }
@@ -196,18 +232,12 @@ public class App extends Application {
             // Save config and reload tiles
             configService.saveConfig(dockConfig);
             loadAppTiles();
+            
+            // Restore current mouse state (for scaling and visibility)
+            updateDockAppearance();
         }
     }
     
-    private void showSettingsDialog(Stage parent) {
-        SettingsDialog dialog = new SettingsDialog(parent, dockConfig);
-        dialog.showAndWait();
-        
-        if (dialog.isConfirmed()) {
-            // Settings are automatically saved in the dialog
-            configService.saveConfig(dockConfig);
-        }
-    }
 
     private void enableDragAndSnap(Stage stage) {
         stage.getScene().setOnMousePressed(e -> {
@@ -264,8 +294,8 @@ public class App extends Application {
             isVerticalOrientation = true;
             contentPane.setCenter(contentVertical);
             
-            // Adjust window size for vertical layout
-            stage.setWidth(60);
+            // Adjust window size for vertical layout (start with small size)
+            stage.setWidth(30);
             stage.setHeight(Math.min(500, dockConfig.getApps().size() * 50 + 100));
             
             // For vertical orientation (left/right docking): close always TOP_RIGHT, gear in TOP_LEFT
@@ -281,9 +311,9 @@ public class App extends Application {
             isVerticalOrientation = false;
             contentPane.setCenter(content);
             
-            // Adjust window size for horizontal layout
+            // Adjust window size for horizontal layout (start with small size)
             stage.setWidth(Math.min(500, dockConfig.getApps().size() * 50 + 100));
-            stage.setHeight(60);
+            stage.setHeight(30);
             
             // For horizontal orientation (top/bottom docking): close always TOP_RIGHT, gear in BOTTOM_RIGHT
             StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
@@ -301,13 +331,8 @@ public class App extends Application {
                 hideDelayThread = null;
             }
             
-            // If already expanded, just reposition for the new tile
-            if (isExpanded && expansionPanel != null) {
-                positionPerpendicularPanel((Stage) appTile.getScene().getWindow(), appTile);
-            } else {
-                // Show new panel
-                showPerpendicularPanel((Stage) appTile.getScene().getWindow(), appTile);
-            }
+            // Always create new panel for each app (with correct buttons)
+            showPerpendicularPanel((Stage) appTile.getScene().getWindow(), appTile);
         });
         
         appTile.setOnMouseExited(e -> {
@@ -319,7 +344,10 @@ public class App extends Application {
     }
     
     private void showPerpendicularPanel(Stage mainStage, AppTile hoveredTile) {
-        if (isExpanded) return;
+        // Close existing panel if open
+        if (isExpanded && expansionPanel != null) {
+            expansionPanel.close();
+        }
         
         isExpanded = true;
         
@@ -328,17 +356,77 @@ public class App extends Application {
         expansionPanel.initStyle(StageStyle.UNDECORATED);
         expansionPanel.setAlwaysOnTop(true);
         
-        // Create content for expansion panel
-        Button xyButton = new Button("XY");
-        xyButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 14; -fx-font-weight: bold; -fx-min-width: 50; -fx-min-height: 40; -fx-background-radius: 4;");
+        // Get app config from hovered tile
+        AppConfig appConfig = hoveredTile.getAppConfig();
         
+        // Create content for expansion panel
         VBox panelContent = new VBox(5);
         panelContent.setAlignment(Pos.CENTER);
         panelContent.setPadding(new Insets(10));
         panelContent.setStyle("-fx-background-color: rgba(40,40,40,0.95); -fx-border-color: #666; -fx-border-width: 1;");
-        panelContent.getChildren().add(xyButton);
         
-        Scene panelScene = new Scene(panelContent, 70, 60);
+        // Add play button only if start command is configured
+        if (appConfig.getStartCommand() != null && !appConfig.getStartCommand().trim().isEmpty()) {
+            Button playButton = new Button("▶");
+            playButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 50; -fx-min-height: 40; -fx-background-radius: 4;");
+            
+            // Add click handler to execute start command
+            playButton.setOnAction(e -> {
+                System.out.println("Play button clicked for app: " + appConfig.getName());
+                commandService.executeStartCommand(appConfig, dockConfig)
+                    .thenAccept(exitCode -> {
+                        if (exitCode == 0) {
+                            System.out.println("Start command executed successfully for: " + appConfig.getName());
+                        } else {
+                            System.err.println("Start command failed with exit code " + exitCode + " for: " + appConfig.getName());
+                        }
+                    })
+                    .exceptionally(throwable -> {
+                        System.err.println("Error executing start command for " + appConfig.getName() + ": " + throwable.getMessage());
+                        return null;
+                    });
+            });
+            
+            panelContent.getChildren().add(playButton);
+        }
+        
+        // Add stop button only if stop command is configured
+        if (appConfig.getStopCommand() != null && !appConfig.getStopCommand().trim().isEmpty()) {
+            Button stopButton = new Button("◼");
+            stopButton.setStyle("-fx-background-color: #f44336; -fx-text-fill: white; -fx-font-size: 16; -fx-font-weight: bold; -fx-min-width: 50; -fx-min-height: 40; -fx-background-radius: 4;");
+            
+            // Add click handler to execute stop command
+            stopButton.setOnAction(e -> {
+                System.out.println("Stop button clicked for app: " + appConfig.getName());
+                commandService.executeStopCommand(appConfig, dockConfig)
+                    .thenAccept(exitCode -> {
+                        if (exitCode == 0) {
+                            System.out.println("Stop command executed successfully for: " + appConfig.getName());
+                        } else {
+                            System.err.println("Stop command failed with exit code " + exitCode + " for: " + appConfig.getName());
+                        }
+                    })
+                    .exceptionally(throwable -> {
+                        System.err.println("Error executing stop command for " + appConfig.getName() + ": " + throwable.getMessage());
+                        return null;
+                    });
+            });
+            
+            panelContent.getChildren().add(stopButton);
+        }
+        
+        // Check if there are any buttons to show
+        int buttonCount = panelContent.getChildren().size();
+        if (buttonCount == 0) {
+            // No commands configured - don't show panel
+            isExpanded = false;
+            return;
+        }
+        
+        // Adjust panel size based on number of buttons
+        int panelHeight = 20 + (buttonCount * 45) + ((buttonCount - 1) * 5); // padding + buttons + spacing
+        
+        Scene panelScene = new Scene(panelContent, 70, panelHeight);
         expansionPanel.setScene(panelScene);
         
         // Position panel perpendicular to main dock at the hovered tile position
@@ -423,6 +511,79 @@ public class App extends Application {
         });
         hideDelayThread.start();
     }
+    
+    private void updateDebugWindowVisibility() {
+        if (dockConfig.isShowDebugWindow()) {
+            debugWindow.show();
+        } else {
+            debugWindow.hide();
+        }
+    }
+    
+    private void openSettings() {
+        SettingsDialog dialog = new SettingsDialog((Stage) contentPane.getScene().getWindow(), dockConfig);
+        dialog.showAndWait();
+        
+        if (dialog.isConfirmed()) {
+            configService.saveConfig(dockConfig);
+            updateDebugWindowVisibility(); // Update debug window visibility based on new setting
+        }
+    }
+    
+    private void setMouseOverDock(boolean mouseOver) {
+        if (isMouseOverDock != mouseOver) {
+            isMouseOverDock = mouseOver;
+            updateDockAppearance();
+        }
+    }
+    
+    private void updateDockAppearance() {
+        // Show/hide buttons based on mouse over state
+        closeButton.setVisible(isMouseOverDock);
+        gearButton.setVisible(isMouseOverDock);
+        addButtonHorizontal.setVisible(isMouseOverDock);
+        addButtonVertical.setVisible(isMouseOverDock);
+        
+        // Update app tiles size
+        updateAppTilesSize();
+        
+        // Update dock size based on mouse state
+        updateDockSize();
+    }
+    
+    private void updateAppTilesSize() {
+        double scale = isMouseOverDock ? 1.0 : 0.5;
+        
+        // Update horizontal container - all children (AppTiles and + button)
+        for (int i = 0; i < appTilesContainer.getChildren().size(); i++) {
+            appTilesContainer.getChildren().get(i).setScaleX(scale);
+            appTilesContainer.getChildren().get(i).setScaleY(scale);
+        }
+        
+        // Update vertical container - all children (AppTiles and + button)
+        for (int i = 0; i < appTilesContainerVertical.getChildren().size(); i++) {
+            appTilesContainerVertical.getChildren().get(i).setScaleX(scale);
+            appTilesContainerVertical.getChildren().get(i).setScaleY(scale);
+        }
+    }
+    
+    private void updateDockSize() {
+        Stage stage = (Stage) contentPane.getScene().getWindow();
+        double scale = isMouseOverDock ? 1.0 : 0.5;
+        
+        if (isVerticalOrientation) {
+            // Vertical dock - adjust width based on scale
+            double baseWidth = 60;
+            double newWidth = baseWidth * scale;
+            stage.setWidth(newWidth);
+        } else {
+            // Horizontal dock - adjust height based on scale  
+            double baseHeight = 60;
+            double newHeight = baseHeight * scale;
+            stage.setHeight(newHeight);
+        }
+    }
+    
 
     public static void main(String[] args) {
         launch();

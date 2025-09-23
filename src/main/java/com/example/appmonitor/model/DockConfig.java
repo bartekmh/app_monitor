@@ -20,6 +20,9 @@ public class DockConfig {
     @JsonProperty("cliPath")
     private String cliPath = "";
     
+    @JsonProperty("showDebugWindow")
+    private boolean showDebugWindow = false;
+    
     // Constructors
     public DockConfig() {}
     
@@ -38,4 +41,7 @@ public class DockConfig {
     
     public String getCliPath() { return cliPath; }
     public void setCliPath(String cliPath) { this.cliPath = cliPath; }
+    
+    public boolean isShowDebugWindow() { return showDebugWindow; }
+    public void setShowDebugWindow(boolean showDebugWindow) { this.showDebugWindow = showDebugWindow; }
 }

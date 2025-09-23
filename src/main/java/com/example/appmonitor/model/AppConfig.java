@@ -30,6 +30,9 @@ public class AppConfig {
     @JsonProperty("status")
     private AppStatus status = AppStatus.STOPPED;
     
+    @JsonProperty("specificCliPath")
+    private String specificCliPath = "";
+    
     // Constructors
     public AppConfig() {}
     
@@ -65,4 +68,7 @@ public class AppConfig {
     
     public AppStatus getStatus() { return status; }
     public void setStatus(AppStatus status) { this.status = status; }
+    
+    public String getSpecificCliPath() { return specificCliPath; }
+    public void setSpecificCliPath(String specificCliPath) { this.specificCliPath = specificCliPath; }
 }

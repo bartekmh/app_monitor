@@ -4,10 +4,11 @@
     "name" : "z",
     "icon" : "",
     "startCommand" : "z",
-    "stopCommand" : "z",
+    "stopCommand" : "",
     "statusCommand" : "z",
     "checkInterval" : 5,
-    "status" : "STOPPED"
+    "status" : "STOPPED",
+    "specificCliPath" : ""
   }, {
     "id" : "app_1758568127438",
     "name" : "z",
@@ -16,7 +17,8 @@
     "stopCommand" : "z",
     "statusCommand" : "z",
     "checkInterval" : 5,
-    "status" : "STOPPED"
+    "status" : "STOPPED",
+    "specificCliPath" : ""
   }, {
     "id" : "app_1758568149339",
     "name" : "b",
@@ -25,7 +27,8 @@
     "stopCommand" : "b",
     "statusCommand" : "b",
     "checkInterval" : 5,
-    "status" : "STOPPED"
+    "status" : "STOPPED",
+    "specificCliPath" : ""
   }, {
     "id" : "app_1758571803237",
     "name" : "e",
@@ -34,18 +37,42 @@
     "stopCommand" : "",
     "statusCommand" : "",
     "checkInterval" : 5,
-    "status" : "STOPPED"
+    "status" : "STOPPED",
+    "specificCliPath" : ""
   }, {
     "id" : "app_1758655857569",
     "name" : "T",
     "icon" : "T",
     "startCommand" : "",
     "stopCommand" : "",
-    "statusCommand" : "",
+    "statusCommand" : "a",
     "checkInterval" : 5,
-    "status" : "STOPPED"
+    "status" : "STOPPED",
+    "specificCliPath" : ""
+  }, {
+    "id" : "app_1758658931279",
+    "name" : "a",
+    "icon" : "",
+    "startCommand" : "",
+    "stopCommand" : "a",
+    "statusCommand" : "a",
+    "checkInterval" : 5,
+    "status" : "STOPPED",
+    "specificCliPath" : ""
+  }, {
+    "id" : "app_1758660039845",
+    "name" : "BN",
+    "icon" : "B",
+    "startCommand" : "/c/Windows/System32/calc.exe",
+    "stopCommand" : "",
+    "statusCommand" : "",
+    "checkInterval" : 10,
+    "status" : "STOPPED",
+    "specificCliPath" : ""
   } ],
   "dockPosition" : "top",
   "dockX" : 50.0,
-  "dockY" : 50.0
+  "dockY" : 50.0,
+  "cliPath" : "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+  "showDebugWindow" : true
 }

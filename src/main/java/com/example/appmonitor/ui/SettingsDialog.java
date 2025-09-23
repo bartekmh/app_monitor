@@ -19,6 +19,7 @@ public class SettingsDialog extends Stage {
     
     // Form fields
     private TextField cliPathField;
+    private CheckBox debugWindowCheckBox;
     
     public SettingsDialog(Stage parent, DockConfig dockConfig) {
         this.dockConfig = dockConfig;
@@ -69,6 +70,16 @@ public class SettingsDialog extends Stage {
         cliPathField.setStyle("-fx-text-fill: white; -fx-background-color: #404040; -fx-border-color: #666666;");
         form.add(cliPathField, 1, 0);
         
+        // Debug Window Toggle
+        Label debugWindowLabel = new Label("Debug Window:");
+        debugWindowLabel.setStyle("-fx-text-fill: white; -fx-font-size: 12;");
+        debugWindowLabel.setMinWidth(80);
+        form.add(debugWindowLabel, 0, 1);
+        debugWindowCheckBox = new CheckBox("Show debug console");
+        debugWindowCheckBox.setSelected(dockConfig.isShowDebugWindow());
+        debugWindowCheckBox.setStyle("-fx-text-fill: white; -fx-font-size: 12;");
+        form.add(debugWindowCheckBox, 1, 1);
+        
         // Buttons
         HBox buttonBox = new HBox(10);
         buttonBox.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
@@ -86,13 +97,14 @@ public class SettingsDialog extends Stage {
         
         root.getChildren().addAll(titleLabel, form, buttonBox);
         
-        Scene scene = new Scene(root, 400, 200);
+        Scene scene = new Scene(root, 400, 250);
         setScene(scene);
     }
     
     private void saveAndClose() {
         // Update dock config
         dockConfig.setCliPath(cliPathField.getText() != null ? cliPathField.getText().trim() : "");
+        dockConfig.setShowDebugWindow(debugWindowCheckBox.isSelected());
         
         confirmed = true;
         close();

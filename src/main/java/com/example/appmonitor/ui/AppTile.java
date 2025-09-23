@@ -5,6 +5,7 @@ import com.example.appmonitor.model.AppStatus;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -26,7 +27,7 @@ public class AppTile extends VBox {
         // Layout
         setAlignment(Pos.CENTER);
         setSpacing(2);
-        getChildren().addAll(iconButton);
+        getChildren().add(iconButton);
         
         updateStatus(appConfig.getStatus());
     }

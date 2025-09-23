@@ -17,6 +17,9 @@ public class DockConfig {
     @JsonProperty("dockY")
     private double dockY = 50.0;
     
+    @JsonProperty("cliPath")
+    private String cliPath = "";
+    
     // Constructors
     public DockConfig() {}
     
@@ -32,4 +35,7 @@ public class DockConfig {
     
     public double getDockY() { return dockY; }
     public void setDockY(double dockY) { this.dockY = dockY; }
+    
+    public String getCliPath() { return cliPath; }
+    public void setCliPath(String cliPath) { this.cliPath = cliPath; }
 }

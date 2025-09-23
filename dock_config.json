@@ -2,7 +2,7 @@
   "apps" : [ {
     "id" : "app_1758568108675",
     "name" : "z",
-    "icon" : "z",
+    "icon" : "",
     "startCommand" : "z",
     "stopCommand" : "z",
     "statusCommand" : "z",
@@ -30,6 +30,15 @@
     "id" : "app_1758571803237",
     "name" : "e",
     "icon" : "e",
+    "startCommand" : "",
+    "stopCommand" : "",
+    "statusCommand" : "",
+    "checkInterval" : 5,
+    "status" : "STOPPED"
+  }, {
+    "id" : "app_1758655857569",
+    "name" : "T",
+    "icon" : "T",
     "startCommand" : "",
     "stopCommand" : "",
     "statusCommand" : "",
